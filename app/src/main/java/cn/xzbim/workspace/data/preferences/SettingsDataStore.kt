@@ -42,6 +42,12 @@ class SettingsDataStore(private val context: Context) {
         if (error is IOException) emit(emptyPreferences()) else throw error
     }
 
+    val pageScalesFlow = preferencesFlow.map { PageScales.read(it) }
+
+    suspend fun setPageScale(workspaceId: String?, percent: Int?) {
+        context.dataStore.edit { PageScales.write(it, workspaceId, percent) }
+    }
+
     val autoEnterLastWorkspaceFlow: Flow<Boolean> = preferencesFlow.map { preferences ->
         preferences[KEY_AUTO_ENTER_LAST_WORKSPACE] ?: false
     }

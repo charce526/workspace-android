@@ -34,4 +34,13 @@
     <string name="official_website">NocoBase Official Website</string>
     <string name="github_repository">NocoBase Github</string>
     <string name="about_disclaimer">This is an independent third-party client and is not affiliated with or endorsed by NocoBase. The NocoBase name and related marks belong to their respective rights holders.</string>
+    <string name="page_scale">Page scale</string>
+    <string name="scale_global">Default page scale</string>
+    <string name="scale_space">Workspace page scale</string>
+    <string name="scale_description">Applies to workspaces using the default</string>
+    <string name="scale_follow">Use default (%1$d%%)</string>
+    <string name="scale_independent">Custom scale</string>
+    <string name="scale_error">Could not save page scale. Try again.</string>
+    <string name="scale_down">Zoom out</string>
+    <string name="scale_up">Zoom in</string>
 </resources>

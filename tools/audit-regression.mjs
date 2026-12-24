@@ -7,6 +7,15 @@ import vm from 'node:vm';
 const root = new URL('../', import.meta.url);
 const read = path => fs.readFileSync(new URL(path, root), 'utf8');
 const exists = path => fs.existsSync(new URL(path, root));
+const walkKt = dir => {
+    const out = [];
+    for (const entry of fs.readdirSync(new URL(dir, root), { withFileTypes: true })) {
+        const rel = dir + entry.name;
+        if (entry.isDirectory()) out.push(...walkKt(rel + '/'));
+        else if (entry.name.endsWith('.kt')) out.push(rel);
+    }
+    return out;
+};
 
 const base = 'app/src/main/java/cn/xzbim/workspace/';
 const bridge = read(base + 'webview/NocoBaseSessionBridge.kt');
@@ -63,6 +72,7 @@ const guards = [
     ['no account in auth logs', !authService.includes('Account:')],
     ['camera cache cleanup exists', chooser.includes('cleanOldCameraPhotos') && chooser.includes('24 * 60 * 60 * 1000L')],
     ['no non-null assertions on camera fields', !chooser.includes('cameraUri!!') && !chooser.includes('cameraFile!!')],
+    ['UI uses AppSwitch instead of raw Material Switch', walkKt(base).every(p => p.endsWith('ui/theme/AppSwitch.kt') || !/\bSwitch\s*\(/.test(read(p)))],
     ['gradle-wrapper.jar exists', exists('gradle/wrapper/gradle-wrapper.jar')],
 ];
 

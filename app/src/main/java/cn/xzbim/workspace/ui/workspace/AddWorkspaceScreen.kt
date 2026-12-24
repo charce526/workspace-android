@@ -29,7 +29,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -51,6 +50,7 @@ import cn.xzbim.workspace.network.result.LoginResult
 import cn.xzbim.workspace.ui.theme.AppDimensions
 import cn.xzbim.workspace.ui.theme.AppShapes
 import cn.xzbim.workspace.ui.theme.AppSpacing
+import cn.xzbim.workspace.ui.theme.AppSwitch
 import cn.xzbim.workspace.viewmodel.WorkspaceViewModel
 
 /**
@@ -213,7 +213,7 @@ fun AddWorkspaceScreen(
                     headlineContent = { Text("获取未读站内消息数量") },
                     supportingContent = { Text("开启后，应用会定期从此 NocoBase 实例读取当前账号的未读站内消息数量，仅显示数量，不读取通知正文。") },
                     trailingContent = {
-                        Switch(
+                        AppSwitch(
                             checked = notificationCountEnabled,
                             onCheckedChange = { notificationCountEnabled = it }
                         )

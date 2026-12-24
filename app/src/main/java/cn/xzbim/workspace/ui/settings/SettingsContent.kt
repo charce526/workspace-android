@@ -5,7 +5,6 @@ import android.webkit.WebStorage
 import android.webkit.WebView
 import android.widget.Toast
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -36,9 +35,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchColors
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -49,12 +45,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import cn.xzbim.workspace.R
+import cn.xzbim.workspace.ui.theme.AppSwitch
 import cn.xzbim.workspace.data.preferences.ThemeMode
 import cn.xzbim.workspace.viewmodel.WorkspaceViewModel
 
@@ -66,7 +62,8 @@ fun SettingsContent(
     viewModel: WorkspaceViewModel,
     onNavigateToAbout: () -> Unit,
     onExternalBrowserSettingChanged: (() -> Unit)? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    workspaceId: String? = null
 ) {
     val context = LocalContext.current
 
@@ -81,13 +78,6 @@ fun SettingsContent(
     var showThemeDialog by remember { mutableStateOf(false) }
     var showClearCacheDialog by remember { mutableStateOf(false) }
     var showClearSiteDataDialog by remember { mutableStateOf(false) }
-
-    val darkTheme = when (themeMode) {
-        ThemeMode.SYSTEM -> isSystemInDarkTheme()
-        ThemeMode.LIGHT -> false
-        ThemeMode.DARK -> true
-    }
-    val switchColors = appSwitchColors(darkTheme)
 
     Column(
         modifier = modifier
@@ -107,10 +97,9 @@ fun SettingsContent(
                     headlineContent = { Text("自动进入默认工作空间") },
                     supportingContent = { Text("启动应用后优先进入默认工作空间（无默认则进入上次空间）") },
                     trailingContent = {
-                        Switch(
+                        AppSwitch(
                             checked = autoEnterLastWorkspace,
-                            onCheckedChange = { viewModel.setAutoEnterLastWorkspace(it) },
-                            colors = switchColors
+                            onCheckedChange = { viewModel.setAutoEnterLastWorkspace(it) }
                         )
                     }
                 )
@@ -119,10 +108,9 @@ fun SettingsContent(
                     headlineContent = { Text("记住登录状态") },
                     supportingContent = { Text("关闭后不持久化保存加密密码，仅维持当前会话") },
                     trailingContent = {
-                        Switch(
+                        AppSwitch(
                             checked = rememberLoginState,
-                            onCheckedChange = { viewModel.setRememberLoginState(it) },
-                            colors = switchColors
+                            onCheckedChange = { viewModel.setRememberLoginState(it) }
                         )
                     }
                 )
@@ -144,10 +132,9 @@ fun SettingsContent(
                     headlineContent = { Text("获取未读站内消息数量") },
                     supportingContent = { Text("关闭后，应用不会从任何 NocoBase 实例获取未读站内消息数量") },
                     trailingContent = {
-                        Switch(
+                        AppSwitch(
                             checked = globalNotificationCountEnabled,
-                            onCheckedChange = { viewModel.setGlobalNotificationCountEnabled(it) },
-                            colors = switchColors
+                            onCheckedChange = { viewModel.setGlobalNotificationCountEnabled(it) }
                         )
                     }
                 )
@@ -234,17 +221,22 @@ fun SettingsContent(
             modifier = Modifier.fillMaxWidth()
         ) {
             Column {
+                PageScaleRow(viewModel, workspaceId = null)
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                if (workspaceId != null) {
+                    PageScaleRow(viewModel, workspaceId)
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                }
                 ListItem(
                     headlineContent = { Text("外部浏览器打开新窗口链接") },
                     supportingContent = { Text("开启后，非同源及新窗口链接将在外部浏览器中打开") },
                     trailingContent = {
-                        Switch(
+                        AppSwitch(
                             checked = openLinksInExternalBrowser,
                             onCheckedChange = {
                                 viewModel.setOpenLinksInExternalBrowser(it)
                                 onExternalBrowserSettingChanged?.invoke()
-                            },
-                            colors = switchColors
+                            }
                         )
                     }
                 )
@@ -253,10 +245,9 @@ fun SettingsContent(
                     headlineContent = { Text("保持屏幕常亮") },
                     supportingContent = { Text("仅在查看 NocoBase 页面期间防止屏幕休眠") },
                     trailingContent = {
-                        Switch(
+                        AppSwitch(
                             checked = keepScreenOn,
-                            onCheckedChange = { viewModel.setKeepScreenOn(it) },
-                            colors = switchColors
+                            onCheckedChange = { viewModel.setKeepScreenOn(it) }
                         )
                     }
                 )
@@ -318,7 +309,7 @@ fun SettingsContent(
         ) {
             ListItem(
                 headlineContent = { Text("关于工作空间") },
-                supportingContent = { Text("版本 1.2.0") },
+                supportingContent = { Text("版本 1.3.0") },
                 trailingContent = {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
@@ -424,35 +415,6 @@ fun SettingsContent(
                     Text(stringResource(id = R.string.cancel))
                 }
             }
-        )
-    }
-}
-
-@Composable
-private fun appSwitchColors(isDark: Boolean): SwitchColors {
-    return if (isDark) {
-        SwitchDefaults.colors(
-            checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
-            checkedTrackColor = MaterialTheme.colorScheme.primary,
-            checkedBorderColor = Color.Transparent,
-            checkedIconColor = MaterialTheme.colorScheme.primary,
-
-            uncheckedThumbColor = Color(0xFFCBD5E1), // #CBD5E1 Slate-300: 深色模式下极具高对比度的明亮灰色圆形滑块
-            uncheckedTrackColor = Color(0xFF334155), // #334155 Slate-700: 深灰色轨道，对比卡片背景 #1E293B
-            uncheckedBorderColor = Color(0xFF64748B), // #64748B Slate-500: 清晰勾勒轨道的边框线
-            uncheckedIconColor = Color(0xFF334155)
-        )
-    } else {
-        SwitchDefaults.colors(
-            checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
-            checkedTrackColor = MaterialTheme.colorScheme.primary,
-            checkedBorderColor = Color.Transparent,
-            checkedIconColor = MaterialTheme.colorScheme.primary,
-
-            uncheckedThumbColor = Color(0xFF64748B), // #64748B Slate-500 浅色模式滑块
-            uncheckedTrackColor = Color(0xFFE2E8F0), // #E2E8F0 Slate-200 浅色模式轨道
-            uncheckedBorderColor = Color(0xFFCBD5E1), // #CBD5E1 Slate-300 浅色模式边框
-            uncheckedIconColor = Color(0xFFE2E8F0)
         )
     }
 }

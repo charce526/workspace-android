@@ -83,6 +83,7 @@ import cn.xzbim.workspace.network.NetworkMonitor
 import cn.xzbim.workspace.network.NocoBaseApiClient
 import cn.xzbim.workspace.network.result.SessionCheckResult
 import cn.xzbim.workspace.ui.launch.WorkspaceLaunchOverlay
+import cn.xzbim.workspace.ui.settings.PageScaleDialog
 import cn.xzbim.workspace.ui.settings.WorkspaceSettingsSheet
 import cn.xzbim.workspace.ui.webview.components.FileUploadOptionsSheet
 import cn.xzbim.workspace.ui.webview.components.FloatingControlBall
@@ -131,6 +132,18 @@ fun NocoBaseWebViewScreen(
     var lastDetectedColor by remember { mutableStateOf<Color?>(null) }
 
     // 设置弹窗状态
+    val scales by viewModel.pageScales.collectAsState()
+    var showScalePicker by remember(workspaceId) { mutableStateOf(false) }
+    var previewPercent by remember(workspaceId) { mutableStateOf<Int?>(null) }
+    val pagePercent = previewPercent ?: scales.effective(workspaceId)
+    LaunchedEffect(showScalePicker, scales, previewPercent) {
+        if (!showScalePicker && previewPercent != null) {
+            if (scales.effective(workspaceId) != previewPercent) {
+                delay(300)
+            }
+            previewPercent = null
+        }
+    }
     var showSettingsSheet by remember { mutableStateOf(false) }
 
     // 上传选项弹窗状态
@@ -235,7 +248,7 @@ fun NocoBaseWebViewScreen(
     val popupWebViews = remember { mutableSetOf<WebView>() }
     var disposed by remember { mutableStateOf(false) }
     val webView = remember(context, workspaceId) {
-        WebView(context).apply {
+        WorkspacePageView(context).apply {
             layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
@@ -619,7 +632,9 @@ fun NocoBaseWebViewScreen(
                             }
                         }
                     }
+                    PageScaleContainer(webView)
                 },
+                update = { it.percent = pagePercent },
                 modifier = Modifier.fillMaxSize()
             )
 
@@ -708,6 +723,8 @@ fun NocoBaseWebViewScreen(
 
             // 悬浮控制球
             FloatingControlBall(
+                onShowPageScale = { showScalePicker = true },
+                pageScalePercent = pagePercent,
                 savedIsRightSide = savedIsRightSide,
                 savedVerticalRatio = savedVerticalRatio,
                 savedIdleAlpha = idleAlpha,
@@ -772,9 +789,23 @@ fun NocoBaseWebViewScreen(
                 )
             }
 
+            if (showScalePicker) {
+                PageScaleDialog(
+                    viewModel = viewModel,
+                    workspaceId = workspaceId,
+                    onPreview = { previewPercent = it },
+                    onSaved = { showScalePicker = false },
+                    onDismiss = {
+                        previewPercent = null
+                        showScalePicker = false
+                    }
+                )
+            }
+
             // 设置弹窗
             if (showSettingsSheet) {
                 WorkspaceSettingsSheet(
+                    workspaceId = workspaceId,
                     viewModel = viewModel,
                     onDismiss = { showSettingsSheet = false }
                 )

@@ -34,4 +34,13 @@
     <string name="official_website">NocoBase 的官方网站</string>
     <string name="github_repository">NocoBase Github</string>
     <string name="about_disclaimer">本应用为独立第三方客户端，与 NocoBase 官方不存在隶属或授权关系。NocoBase 名称及相关标识归其相应权利人所有。</string>
+    <string name="page_scale">显示比例</string>
+    <string name="scale_global">全局默认比例</string>
+    <string name="scale_space">当前空间显示比例</string>
+    <string name="scale_description">适用于跟随全局的工作空间</string>
+    <string name="scale_follow">跟随全局（%1$d%%）</string>
+    <string name="scale_independent">已单独设置</string>
+    <string name="scale_error">显示比例保存失败，请重试</string>
+    <string name="scale_down">缩小</string>
+    <string name="scale_up">放大</string>
 </resources>

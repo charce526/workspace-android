@@ -23,6 +23,7 @@ enum class SheetView {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WorkspaceSettingsSheet(
+    workspaceId: String,
     viewModel: WorkspaceViewModel,
     onDismiss: () -> Unit
 ) {
@@ -37,6 +38,7 @@ fun WorkspaceSettingsSheet(
         when (currentView) {
             SheetView.SETTINGS -> {
                 SettingsContent(
+                    workspaceId = workspaceId,
                     viewModel = viewModel,
                     onNavigateToAbout = { currentView = SheetView.ABOUT }
                 )

@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import cn.xzbim.workspace.data.local.entity.WorkspaceNotificationStateEntity
 import cn.xzbim.workspace.data.model.Workspace
+import cn.xzbim.workspace.data.preferences.PageScales
 import cn.xzbim.workspace.data.preferences.ThemeMode
 import cn.xzbim.workspace.network.result.LoginResult
 import cn.xzbim.workspace.network.result.SessionCheckResult
@@ -25,6 +26,24 @@ import kotlinx.coroutines.launch
 class WorkspaceViewModel(
     private val repository: WorkspaceRepository
 ) : ViewModel() {
+
+    val pageScales = repository.pageScalesFlow.stateIn(
+        viewModelScope, SharingStarted.Eagerly, PageScales()
+    )
+
+    fun setPageScale(workspaceId: String?, percent: Int?, onComplete: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            val saved = try {
+                repository.setPageScale(workspaceId, percent)
+                true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                false
+            }
+            onComplete(saved)
+        }
+    }
 
     val isInitialized: StateFlow<Boolean> = repository.isInitializedFlow.stateIn(
         scope = viewModelScope,

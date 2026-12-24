@@ -17,10 +17,11 @@ Workspace（工作空间）是一个面向 NocoBase 的第三方 Android 客户�
 - 自动登录：在本地凭据和会话有效时恢复登录状态。
 - 原生认证：使用 NocoBase 标准用户名/密码认证接口。
 - WebView 容器：加载用户配置的 NocoBase 实例首页，并处理返回、刷新、外部链接和会话恢复。
+- 页面显示比例：支持 60%–130% 页面显示比例调节，可设置全局默认比例或按工作空间独立配置，并在悬浮球快捷入口中实时预览。
 - 文件上传：支持拍照、相册选择、系统文件选择器和多文件选择。
 - 文件下载：使用 Android DownloadManager 处理附件下载。
-- 悬浮控制球：支持拖拽、左右吸附、位置记忆、透明度调节和快捷操作。
-- Material 3 界面：支持浅色模式、深色模式和中英文界面。
+- 悬浮控制球：支持拖拽、左右吸附、位置记忆、透明度调节、当前比例展示和快捷操作。
+- Material 3 界面：支持浅色模式、深色模式（统一高对比度控件配色）和中英文界面。
 
 ## 应用截图
 
@@ -144,10 +145,14 @@ Windows PowerShell 或命令提示符：
 Release APK 输出位置：
 
 ```
-app/build/outputs/apk/release/Workspace_v1.0.0_release.apk
+app/build/outputs/apk/release/Workspace_v1.3.0_release.apk
 ```
 
 Release 编译前，需要将 `keystore.properties.example` 复制为项目根目录下的 `keystore.properties`，并填入现有签名配置。真实签名配置和 `.jks` 文件不得提交到 Git，也不要重新生成签名身份。
+
+## 更新日志
+
+完整版本变更记录请查看 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 项目开发者
 

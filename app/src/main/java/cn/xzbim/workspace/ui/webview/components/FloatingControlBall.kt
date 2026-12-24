@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.ZoomOutMap
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -68,6 +69,8 @@ import kotlin.math.roundToInt
  */
 @Composable
 fun FloatingControlBall(
+    onShowPageScale: () -> Unit,
+    pageScalePercent: Int = 100,
     savedIsRightSide: Boolean,
     savedVerticalRatio: Float,
     savedIdleAlpha: Float = 0.65f,
@@ -243,8 +246,8 @@ fun FloatingControlBall(
 
         // 菜单显示位置计算
         if (menuExpanded) {
-            val menuWidthPx = with(density) { 140.dp.toPx() }
-            val menuHeightPx = with(density) { 200.dp.toPx() }
+            val menuWidthPx = with(density) { 168.dp.toPx() }
+            val menuHeightPx = with(density) { 242.dp.toPx() }
             val menuSpacingPx = with(density) { 8.dp.toPx() }
 
             val popupOffsetY = (renderYPx - menuHeightPx - menuSpacingPx).coerceAtLeast(safeTopPx).roundToInt()
@@ -268,7 +271,7 @@ fun FloatingControlBall(
                     colors = CardDefaults.cardColors(
                         containerColor = ballBgColor
                     ),
-                    modifier = Modifier.width(140.dp)
+                    modifier = Modifier.width(168.dp)
                 ) {
                     Column(
                         modifier = Modifier.padding(vertical = 6.dp)
@@ -291,6 +294,18 @@ fun FloatingControlBall(
                                 menuExpanded = false
                                 isInteracting = false
                                 onGoHome()
+                            }
+                        )
+
+                        MenuItemRow(
+                            icon = Icons.Default.ZoomOutMap,
+                            label = stringResource(R.string.page_scale),
+                            trailing = "$pageScalePercent%",
+                            contentColor = ballIconTint,
+                            onClick = {
+                                menuExpanded = false
+                                isInteracting = false
+                                onShowPageScale()
                             }
                         )
 
@@ -331,6 +346,7 @@ private fun MenuItemRow(
     icon: ImageVector,
     label: String,
     contentColor: Color,
+    trailing: String? = null,
     onClick: () -> Unit
 ) {
     Row(
@@ -352,7 +368,17 @@ private fun MenuItemRow(
         Text(
             text = label,
             style = MaterialTheme.typography.bodyMedium,
-            color = contentColor
+            color = contentColor,
+            maxLines = 1,
+            modifier = Modifier.weight(1f)
         )
+        if (trailing != null) {
+            Text(
+                text = trailing,
+                style = MaterialTheme.typography.labelMedium,
+                color = contentColor.copy(alpha = 0.72f),
+                maxLines = 1
+            )
+        }
     }
 }

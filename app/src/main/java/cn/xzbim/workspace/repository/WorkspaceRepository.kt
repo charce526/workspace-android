@@ -77,6 +77,11 @@ class WorkspaceRepository(
     val rememberLoginStateFlow: Flow<Boolean> = settingsDataStore.rememberLoginStateFlow
     val themeModeFlow: Flow<ThemeMode> = settingsDataStore.themeModeFlow
     val webViewZoomEnabledFlow: Flow<Boolean> = settingsDataStore.webViewZoomEnabledFlow
+    val pageScalesFlow = settingsDataStore.pageScalesFlow
+
+    suspend fun setPageScale(workspaceId: String?, percent: Int?) =
+        settingsDataStore.setPageScale(workspaceId, percent)
+
     val keepScreenOnFlow: Flow<Boolean> = settingsDataStore.keepScreenOnFlow
     val openLinksInExternalBrowserFlow: Flow<Boolean> = settingsDataStore.openLinksInExternalBrowserFlow
     val globalNotificationCountEnabledFlow: Flow<Boolean> = settingsDataStore.globalNotificationCountEnabledFlow
@@ -532,6 +537,7 @@ class WorkspaceRepository(
         workspaceDao.deleteWorkspaceById(id)
         workspaceNotificationStateDao.deleteStateByWorkspaceId(id)
         credentialStore.clearCredential(id)
+        settingsDataStore.setPageScale(id, null)
     }
 
     suspend fun setLastUsedWorkspace(id: String) {
