@@ -1,8 +1,9 @@
 package cn.xzbim.workspace.repository
 
-import android.util.Log
+import android.graphics.Bitmap
 import android.os.SystemClock
 import cn.xzbim.workspace.data.local.WorkspaceDao
+import cn.xzbim.workspace.data.local.WorkspaceLogoCache
 import cn.xzbim.workspace.data.local.dao.WorkspaceNotificationStateDao
 import cn.xzbim.workspace.data.local.entity.WorkspaceNotificationStateEntity
 import cn.xzbim.workspace.data.local.mapper.toDomainModel
@@ -12,6 +13,7 @@ import cn.xzbim.workspace.data.preferences.SettingsDataStore
 import cn.xzbim.workspace.data.preferences.ThemeMode
 import cn.xzbim.workspace.network.NocoBaseApiClient
 import cn.xzbim.workspace.network.NocoBaseAuthService
+import cn.xzbim.workspace.network.NocoBaseBrandingService
 import cn.xzbim.workspace.network.NocoBaseConnectionService
 import cn.xzbim.workspace.network.NocoBaseNotificationService
 import cn.xzbim.workspace.network.result.ConnectionResult
@@ -52,15 +54,14 @@ class WorkspaceRepository(
     private val settingsDataStore: SettingsDataStore,
     private val connectionService: NocoBaseConnectionService,
     private val authService: NocoBaseAuthService,
-    private val notificationService: NocoBaseNotificationService = NocoBaseNotificationService()
+    private val notificationService: NocoBaseNotificationService = NocoBaseNotificationService(),
+    private val logoCache: WorkspaceLogoCache? = null,
+    private val brandingService: NocoBaseBrandingService = NocoBaseBrandingService()
 ) {
 
     private val notificationSyncMutex = Mutex()
     private var lastAutomaticNotificationSyncAt = 0L
-
-    companion object {
-        private const val TAG = "WorkspaceRepository"
-    }
+    private val inFlightLogoServers = java.util.Collections.synchronizedSet(mutableSetOf<String>())
 
     val workspacesFlow: Flow<List<Workspace>> = workspaceDao.getAllWorkspacesFlow().map { list ->
         list.map { it.toDomainModel() }
@@ -314,6 +315,76 @@ class WorkspaceRepository(
         return credentialStore.getToken(workspaceId)
     }
 
+    fun getCachedLogoInMemory(serverUrl: String): Bitmap? {
+        return logoCache?.getCachedBitmapInMemory(serverUrl)
+    }
+
+    suspend fun loadCachedLogo(serverUrl: String): Bitmap? = withContext(Dispatchers.IO) {
+        logoCache?.loadBitmap(serverUrl)
+    }
+
+    suspend fun refreshWorkspaceLogo(workspaceId: String): Boolean {
+        return refreshAndLoadWorkspaceLogo(workspaceId) != null
+    }
+
+    suspend fun refreshAndLoadWorkspaceLogo(workspaceId: String): Bitmap? = withContext(Dispatchers.IO) {
+        val cache = logoCache ?: return@withContext null
+        val workspace = workspaceDao.getWorkspaceById(workspaceId) ?: return@withContext null
+        val normalizedServer = NocoBaseApiClient.normalizeServerUrl(workspace.serverUrl)
+        val cachedBitmap = cache.loadBitmap(normalizedServer)
+
+        // 若处于失败退避冷却期内，直接复用当前缓存（无缓存则返回 null 显示默认图标），不再发起网络请求
+        if (!cache.shouldAttemptFetch(normalizedServer)) {
+            return@withContext cachedBitmap
+        }
+
+        val lockKey = WorkspaceLogoCache.cacheKeyForServerUrl(normalizedServer)
+        if (!inFlightLogoServers.add(lockKey)) {
+            return@withContext cachedBitmap
+        }
+
+        try {
+            val token = credentialStore.getToken(workspaceId)
+            val rawLogoUrl = brandingService.fetchLogoUrl(normalizedServer, token)
+            if (rawLogoUrl.isNullOrBlank()) {
+                cache.recordFetchFailure(normalizedServer)
+                return@withContext cachedBitmap
+            }
+
+            if (cachedBitmap != null && cache.matchesLogoUrl(normalizedServer, rawLogoUrl)) {
+                cache.clearFailureState(normalizedServer)
+                return@withContext cachedBitmap
+            }
+
+            val fetched = brandingService.downloadLogo(rawLogoUrl, normalizedServer, token)
+            if (fetched == null) {
+                cache.recordFetchFailure(normalizedServer)
+                return@withContext cachedBitmap
+            }
+
+            val saved = cache.saveLogoBytes(normalizedServer, fetched.sourceUrl, fetched.bytes)
+            if (!saved) {
+                cache.recordFetchFailure(normalizedServer)
+                return@withContext cachedBitmap
+            }
+
+            cache.getCachedBitmapInMemory(normalizedServer) ?: cache.loadBitmap(normalizedServer)
+        } finally {
+            inFlightLogoServers.remove(lockKey)
+        }
+    }
+
+    private suspend fun clearLogoIfUnused(serverUrl: String) {
+        val cache = logoCache ?: return
+        val target = WorkspaceLogoCache.cacheKeyForServerUrl(serverUrl)
+        val stillInUse = workspaceDao.getAllWorkspacesFlow().first().any {
+            WorkspaceLogoCache.cacheKeyForServerUrl(it.serverUrl) == target
+        }
+        if (!stillInUse) {
+            cache.clearLogo(serverUrl)
+        }
+    }
+
     suspend fun testConnection(serverUrl: String): ConnectionResult {
         return connectionService.testConnection(serverUrl)
     }
@@ -323,7 +394,8 @@ class WorkspaceRepository(
         serverUrl: String,
         username: String,
         password: String,
-        notificationCountEnabled: Boolean = true
+        notificationCountEnabled: Boolean = true,
+        iconKey: String = Workspace.DEFAULT_ICON_KEY
     ): LoginResult {
         val formattedUrl = NocoBaseApiClient.normalizeServerUrl(serverUrl)
 
@@ -339,7 +411,8 @@ class WorkspaceRepository(
                 username = username,
                 lastUsedTime = System.currentTimeMillis(),
                 isLastUsed = true,
-                notificationCountEnabled = notificationCountEnabled
+                notificationCountEnabled = notificationCountEnabled,
+                iconKey = iconKey.ifBlank { Workspace.DEFAULT_ICON_KEY }
             )
 
             workspaceDao.insertAndMarkLastUsed(newWorkspace.toEntity())
@@ -349,7 +422,6 @@ class WorkspaceRepository(
             if (rememberLogin && password.isNotEmpty()) {
                 credentialStore.savePassword(id, password)
             }
-            Log.d(TAG, "Workspace and secure credential saved successfully for ID: $id")
 
             return loginResult.copy(workspaceId = id)
         }
@@ -364,7 +436,6 @@ class WorkspaceRepository(
         val existing = workspaceDao.getWorkspaceById(workspaceId)
             ?: return LoginResult.NetworkError("未找到对应工作空间记录")
 
-        Log.d(TAG, "reLoginAndUpdateWorkspace -> Re-authenticating workspaceId: $workspaceId")
         val loginResult = authService.signIn(existing.serverUrl, existing.username, password)
 
         if (loginResult is LoginResult.Success) {
@@ -399,7 +470,6 @@ class WorkspaceRepository(
                 )
             )
 
-            Log.d(TAG, "reLoginAndUpdateWorkspace -> Successfully updated credentials in-place for $workspaceId")
             return loginResult.copy(workspaceId = workspaceId)
         }
 
@@ -457,7 +527,8 @@ class WorkspaceRepository(
         name: String,
         serverUrl: String,
         username: String,
-        password: String? = null
+        password: String? = null,
+        iconKey: String? = null
     ): LoginResult {
         val existing = workspaceDao.getWorkspaceById(id) ?: return LoginResult.NetworkError("工作空间不存在")
         val formattedUrl = NocoBaseApiClient.normalizeServerUrl(serverUrl)
@@ -477,11 +548,15 @@ class WorkspaceRepository(
                 serverUrl = formattedUrl,
                 username = username,
                 notificationCountEnabled = existing.notificationCountEnabled, // 保持已有的 notificationCountEnabled 原值！
+                iconKey = iconKey?.ifBlank { Workspace.DEFAULT_ICON_KEY } ?: existing.iconKey,
                 updatedAt = System.currentTimeMillis()
             )
 
             workspaceDao.updateWorkspace(updatedEntity)
             credentialStore.saveToken(id, loginResult.token)
+            if (WorkspaceLogoCache.cacheKeyForServerUrl(existing.serverUrl) != WorkspaceLogoCache.cacheKeyForServerUrl(formattedUrl)) {
+                clearLogoIfUnused(existing.serverUrl)
+            }
 
             val rememberLogin = settingsDataStore.rememberLoginStateFlow.first()
             if (rememberLogin && verifyPassword.isNotEmpty()) {
@@ -505,7 +580,6 @@ class WorkspaceRepository(
                 )
             )
 
-            Log.d(TAG, "updateWorkspaceWithAuth -> Verification success, saved updated credentials for $id")
             return loginResult
         }
 
@@ -534,10 +608,14 @@ class WorkspaceRepository(
     }
 
     suspend fun deleteWorkspace(id: String) {
+        val existingServerUrl = workspaceDao.getWorkspaceById(id)?.serverUrl
         workspaceDao.deleteWorkspaceById(id)
         workspaceNotificationStateDao.deleteStateByWorkspaceId(id)
         credentialStore.clearCredential(id)
         settingsDataStore.setPageScale(id, null)
+        if (!existingServerUrl.isNullOrBlank()) {
+            clearLogoIfUnused(existingServerUrl)
+        }
     }
 
     suspend fun setLastUsedWorkspace(id: String) {

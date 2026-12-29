@@ -7,7 +7,6 @@ import android.net.http.SslError
 import android.os.Handler
 import android.os.Looper
 import android.os.Message
-import android.util.Log
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.webkit.ConsoleMessage
@@ -17,7 +16,6 @@ import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
-import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
@@ -67,6 +65,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -94,10 +93,11 @@ import cn.xzbim.workspace.webview.WebViewDownloadHandler
 import cn.xzbim.workspace.webview.WebViewFileChooser
 import cn.xzbim.workspace.webview.WebViewReadyDetector
 import cn.xzbim.workspace.webview.WebViewUrlHandler
-import org.json.JSONObject
 import java.net.URI
 import kotlin.math.abs
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * 核心 WebView 页面容器（提供页面渲染、状态栏同步、悬浮控制与文件处理功能）
@@ -168,6 +168,12 @@ fun NocoBaseWebViewScreen(
     // 页面就绪检测器
     val readyDetector = remember { WebViewReadyDetector() }
     var isLaunchOverlayVisible by remember { mutableStateOf(true) }
+    var launchLogo by remember(workspaceId) {
+        val knownServerUrl = viewModel.workspaces.value.firstOrNull { it.id == workspaceId }?.serverUrl.orEmpty()
+        mutableStateOf(
+            if (knownServerUrl.isNotBlank()) viewModel.getCachedLogoInMemory(knownServerUrl)?.asImageBitmap() else null
+        )
+    }
 
     // 网络连通性监听
     val networkMonitor = remember(context) { NetworkMonitor(context) }
@@ -286,7 +292,6 @@ fun NocoBaseWebViewScreen(
                 }
             }, "NocoBaseColorBridge")
 
-            Log.d("NocoBaseWebView", "WebView created | visibility=$visibility alpha=$alpha width=$width height=$height")
         }
     }
 
@@ -301,13 +306,29 @@ fun NocoBaseWebViewScreen(
     LaunchedEffect(workspaceId) {
         val loadedWs = viewModel.getWorkspaceById(workspaceId)
         workspace = loadedWs
+        if (launchLogo == null && loadedWs != null) {
+            launchLogo = viewModel.loadCachedLogo(loadedWs.serverUrl)?.asImageBitmap()
+        }
         val savedToken = app.credentialStore.getToken(workspaceId) ?: ""
         token = savedToken
+        if (loadedWs != null) {
+            // 并行触发 Logo 获取，不阻塞 WebView 加载；若当前过渡页尚在展示且获取到新 Logo，立即更新显示
+            launch {
+                try {
+                    val refreshed = viewModel.refreshAndLoadWorkspaceLogo(workspaceId)
+                    if (!disposed && refreshed != null && isLaunchOverlayVisible) {
+                        launchLogo = refreshed.asImageBitmap()
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                }
+            }
+        }
 
         val targetUrl = loadedWs?.let { NocoBaseApiClient.normalizeServerUrl(it.serverUrl) } ?: ""
 
         if (targetUrl.isNotBlank() && webView.url.isNullOrBlank()) {
-            Log.d("NocoBaseWebView", "loadUrl called: $targetUrl")
             activeMainFrameUrl = targetUrl
             webView.loadUrl(targetUrl)
 
@@ -333,7 +354,6 @@ fun NocoBaseWebViewScreen(
             viewModel.checkSession(workspaceId) { result ->
                 if (disposed) return@checkSession
                 if (result is SessionCheckResult.ExpiredOrUnauthorized) {
-                    Log.d("NocoBaseWebView", "Background Session Check: Expired/Invalid -> Redirecting to ReLogin")
                     Toast.makeText(context, "登录已失效，请重新登录", Toast.LENGTH_SHORT).show()
                     onRedirectToReLogin(workspaceId)
                 } else if (result is SessionCheckResult.Valid && !disposed) {
@@ -344,7 +364,6 @@ fun NocoBaseWebViewScreen(
                         sessionReloadPerformed = false
                         webView.reload()
                     }
-                    Log.d("NocoBaseWebView", "Background Session Check: Valid")
                 }
             }
         }
@@ -363,7 +382,6 @@ fun NocoBaseWebViewScreen(
             webView.webViewClient = WebViewClient()
             (webView.parent as? ViewGroup)?.removeView(webView)
             webView.destroy()
-            Log.d("NocoBaseWebView", "NocoBaseWebViewScreen disposed")
         }
     }
 
@@ -462,15 +480,6 @@ fun NocoBaseWebViewScreen(
 
                                 injectColorObserver(view)
 
-                                val mainHandler = callbackHandler
-                                mainHandler.postDelayed({
-                                    inspectDomHealth(view, "DOM +2s")
-                                }, 2000)
-
-                                mainHandler.postDelayed({
-                                    inspectDomHealth(view, "DOM +5s")
-                                }, 5000)
-
                                 if (sessionInjected && WebUrlPolicy.isSignIn(url, workspace?.serverUrl)) {
                                     onRedirectToReLogin(workspaceId)
                                 }
@@ -484,28 +493,10 @@ fun NocoBaseWebViewScreen(
                                 super.onReceivedError(view, request, error)
                                 if (request?.isForMainFrame == true) {
                                     val errCode = error?.errorCode ?: 0
-                                    val errDesc = error?.description ?: ""
-                                    Log.d("NocoBaseWebView", "onReceivedError: $errCode - $errDesc")
                                     isError = true
                                     isLoading = false
                                     isLaunchOverlayVisible = false
                                     errorMessage = "无法加载页面 ($errCode)"
-                                }
-                            }
-
-                            override fun onReceivedHttpError(
-                                view: WebView?,
-                                request: WebResourceRequest?,
-                                errorResponse: WebResourceResponse?
-                            ) {
-                                super.onReceivedHttpError(view, request, errorResponse)
-                                val statusCode = errorResponse?.statusCode ?: 0
-                                val reqUrl = request?.url?.toString() ?: ""
-                                val isMainFrame = request?.isForMainFrame == true
-
-                                if (statusCode in listOf(401, 403, 404, 500, 502, 503) || reqUrl.contains("/api/")) {
-                                    val path = try { URI(reqUrl).path ?: reqUrl } catch (_: Exception) { reqUrl }
-                                    Log.d("NocoBaseHTTP", "status=$statusCode url=$path mainFrame=$isMainFrame")
                                 }
                             }
 
@@ -523,10 +514,6 @@ fun NocoBaseWebViewScreen(
                                         errorUrl == view?.url ||
                                         errorUrl == configuredUrl
                                     )
-                                Log.d(
-                                    "NocoBaseWebView",
-                                    "SSL error: code=${error?.primaryError}, mainFrame=$isMainFrameSslError"
-                                )
                                 handler?.cancel()
                                 if (isMainFrameSslError) {
                                     isError = true
@@ -621,15 +608,7 @@ fun NocoBaseWebViewScreen(
                                 return true
                             }
 
-                            override fun onConsoleMessage(consoleMessage: ConsoleMessage?): Boolean {
-                                if (consoleMessage != null && (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
-                                    Log.d(
-                                        "NocoBaseJS",
-                                        "[JS ${consoleMessage.messageLevel()}] ${consoleMessage.message()} (at ${consoleMessage.sourceId()}:${consoleMessage.lineNumber()})"
-                                    )
-                                }
-                                return true
-                            }
+                            override fun onConsoleMessage(consoleMessage: ConsoleMessage?): Boolean = true
                         }
                     }
                     PageScaleContainer(webView)
@@ -816,7 +795,8 @@ fun NocoBaseWebViewScreen(
                 WorkspaceLaunchOverlay(
                     visible = isLaunchOverlayVisible,
                     workspaceName = workspace?.name ?: "工作空间",
-                    serverUrl = workspace?.serverUrl ?: ""
+                    serverUrl = workspace?.serverUrl ?: "",
+                    logoBitmap = launchLogo
                 )
             }
 
@@ -998,52 +978,6 @@ private fun parseAndApplyColor(
         }
     } catch (e: Exception) {
         onResult(null, false)
-    }
-}
-
-private fun inspectDomHealth(webView: WebView?, tagPrefix: String) {
-    if (webView == null) return
-    val jsCode = """
-        (function() {
-            try {
-                var root = document.querySelector('#root') || document.querySelector('#app');
-                return JSON.stringify({
-                    readyState: document.readyState,
-                    title: document.title || '',
-                    bodyLength: document.body ? document.body.innerHTML.length : 0,
-                    rootExists: !!root,
-                    rootLength: root ? root.innerHTML.length : 0,
-                    href: location.href
-                });
-            } catch(e) {
-                return JSON.stringify({ error: e.toString() });
-            }
-        })();
-    """.trimIndent()
-
-    webView.evaluateJavascript(jsCode) { result ->
-        if (!result.isNullOrBlank() && result != "null") {
-            try {
-                val unquoted = if (result.startsWith("\"") && result.endsWith("\"")) {
-                    result.substring(1, result.length - 1).replace("\\\"", "\"").replace("\\\\", "\\")
-                } else {
-                    result
-                }
-                val obj = JSONObject(unquoted)
-                val readyState = obj.optString("readyState")
-                val title = obj.optString("title")
-                val bodyLength = obj.optInt("bodyLength")
-                val rootExists = obj.optBoolean("rootExists")
-                val rootLength = obj.optInt("rootLength")
-
-                Log.d(
-                    "NocoBaseDOM",
-                    "$tagPrefix: readyState=$readyState | title=$title | bodyLength=$bodyLength | rootExists=$rootExists | rootLength=$rootLength"
-                )
-            } catch (_: Exception) {
-                Log.d("NocoBaseDOM", "$tagPrefix Raw Result: $result")
-            }
-        }
     }
 }
 

@@ -1,6 +1,5 @@
 package cn.xzbim.workspace.webview
 
-import android.util.Log
 import android.webkit.WebView
 import org.json.JSONObject
 import cn.xzbim.workspace.security.WebUrlPolicy
@@ -57,10 +56,8 @@ object NocoBaseSessionBridge {
                     val matches = obj.optBoolean("matches", false)
                     val writeSuccess = obj.optBoolean("writeSuccess", false)
 
-                    Log.d("NocoBaseBridge", "Existing token matches current token: $matches | writeSuccess: $writeSuccess")
                     onResult(matches, writeSuccess)
                 } catch (e: Exception) {
-                    Log.d("NocoBaseBridge", "Error parsing bridge result: ${e.message}")
                     onResult(false, false)
                 }
             } else {

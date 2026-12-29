@@ -1,6 +1,5 @@
 package cn.xzbim.workspace.network
 
-import android.util.Log
 import cn.xzbim.workspace.network.result.LoginResult
 import cn.xzbim.workspace.network.result.SessionCheckResult
 import kotlinx.coroutines.CancellationException
@@ -18,7 +17,6 @@ import java.io.IOException
 class NocoBaseAuthService {
 
     companion object {
-        private const val TAG = "NocoBaseAuthService"
         private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
     }
 
@@ -29,7 +27,6 @@ class NocoBaseAuthService {
     ): LoginResult = withContext(Dispatchers.IO) {
         val formattedUrl = NocoBaseApiClient.normalizeServerUrl(serverUrl)
         val endpoint = "$formattedUrl/api/auth:signIn"
-        Log.d(TAG, "signIn -> Requesting authentication")
 
         val jsonBody = JSONObject().apply {
             put("account", account)
@@ -47,7 +44,6 @@ class NocoBaseAuthService {
             NocoBaseApiClient.client.newCall(request).execute().use { response ->
                 val code = response.code
                 val responseBodyStr = response.body?.string() ?: ""
-                Log.d(TAG, "signIn -> HTTP Status: $code")
 
                 if (response.isSuccessful) {
                     val json = JSONObject(responseBodyStr)
@@ -72,10 +68,8 @@ class NocoBaseAuthService {
         } catch (e: CancellationException) {
             throw e
         } catch (e: IOException) {
-            Log.d(TAG, "signIn -> NetworkError")
             LoginResult.NetworkError("无法连接到服务器，请检查地址或网络环境")
         } catch (e: Exception) {
-            Log.d(TAG, "signIn -> Exception")
             LoginResult.NetworkError("登录验证时发生未知错误")
         }
     }
@@ -88,7 +82,6 @@ class NocoBaseAuthService {
 
         val formattedUrl = NocoBaseApiClient.normalizeServerUrl(serverUrl)
         val endpoint = "$formattedUrl/api/auth:check"
-        Log.d(TAG, "checkSession -> Requesting session check")
 
         try {
             val request = Request.Builder()
@@ -100,7 +93,6 @@ class NocoBaseAuthService {
 
             NocoBaseApiClient.client.newCall(request).execute().use { response ->
                 val code = response.code
-                Log.d(TAG, "checkSession -> HTTP Status: $code")
 
                 if (response.isSuccessful) {
                     SessionCheckResult.Valid()
@@ -113,7 +105,6 @@ class NocoBaseAuthService {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.d(TAG, "checkSession -> Exception")
             SessionCheckResult.Unavailable()
         }
     }

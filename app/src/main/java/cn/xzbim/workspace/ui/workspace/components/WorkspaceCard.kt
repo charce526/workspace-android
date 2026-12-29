@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Notifications
@@ -56,6 +55,7 @@ fun WorkspaceCard(
     workspace: Workspace,
     isLoading: Boolean,
     enabled: Boolean,
+    modifier: Modifier = Modifier,
     badgeText: String? = null,
     isDragging: Boolean = false,
     onClick: () -> Unit,
@@ -63,8 +63,7 @@ fun WorkspaceCard(
     onDeleteClick: () -> Unit,
     onSetDefaultClick: () -> Unit,
     onUnsetDefaultClick: () -> Unit,
-    onToggleNotificationCountClick: ((Boolean) -> Unit)? = null,
-    modifier: Modifier = Modifier
+    onToggleNotificationCountClick: ((Boolean) -> Unit)? = null
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
 
@@ -88,20 +87,7 @@ fun WorkspaceCard(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             // 工作空间图标
-            Surface(
-                shape = AppShapes.small,
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                modifier = Modifier.size(42.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Default.Dns,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
-            }
+            WorkspaceIconPreview(workspace.iconKey)
 
             Spacer(modifier = Modifier.width(8.dp))
 

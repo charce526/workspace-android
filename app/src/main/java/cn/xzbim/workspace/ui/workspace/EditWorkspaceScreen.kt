@@ -45,10 +45,12 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import cn.xzbim.workspace.R
+import cn.xzbim.workspace.data.model.Workspace
 import cn.xzbim.workspace.network.result.LoginResult
 import cn.xzbim.workspace.ui.theme.AppDimensions
 import cn.xzbim.workspace.ui.theme.AppShapes
 import cn.xzbim.workspace.ui.theme.AppSpacing
+import cn.xzbim.workspace.ui.workspace.components.WorkspaceIconPicker
 import cn.xzbim.workspace.viewmodel.WorkspaceViewModel
 
 /**
@@ -68,6 +70,7 @@ fun EditWorkspaceScreen(
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
+    var iconKey by remember { mutableStateOf(Workspace.DEFAULT_ICON_KEY) }
 
     var isLoading by remember { mutableStateOf(false) }
 
@@ -77,6 +80,7 @@ fun EditWorkspaceScreen(
             name = workspace.name
             serverUrl = workspace.serverUrl
             username = workspace.username
+            iconKey = workspace.iconKey
         }
     }
 
@@ -93,7 +97,8 @@ fun EditWorkspaceScreen(
             name = name,
             serverUrl = serverUrl,
             username = username,
-            password = password.ifBlank { null }
+            password = password.ifBlank { null },
+            iconKey = iconKey
         ) { result ->
             isLoading = false
             when (result) {
@@ -137,6 +142,14 @@ fun EditWorkspaceScreen(
                 .padding(horizontal = AppSpacing.screenHorizontal, vertical = AppSpacing.lg),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            WorkspaceIconPicker(
+                selectedKey = iconKey,
+                onSelect = { iconKey = it },
+                enabled = !isLoading
+            )
+
+            Spacer(modifier = Modifier.height(AppSpacing.lg))
+
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },

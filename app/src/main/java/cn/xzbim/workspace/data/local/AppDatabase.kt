@@ -11,11 +11,11 @@ import cn.xzbim.workspace.data.local.entity.WorkspaceEntity
 import cn.xzbim.workspace.data.local.entity.WorkspaceNotificationStateEntity
 
 /**
- * 应用 Room 数据库（数据库名称：`workspace_database`，升级为版本 4 支持工作空间拖拽排序字段 `order_index`）
+ * 应用 Room 数据库（数据库名称：`workspace_database`，升级为版本 5 支持自定义工作空间图标字段 `icon_key`）
  */
 @Database(
     entities = [WorkspaceEntity::class, WorkspaceNotificationStateEntity::class],
-    version = 4,
+    version = 5,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -78,6 +78,19 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        internal val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                val columns = mutableSetOf<String>()
+                db.query("PRAGMA table_info(workspaces)").use { cursor ->
+                    val nameIndex = cursor.getColumnIndexOrThrow("name")
+                    while (cursor.moveToNext()) columns.add(cursor.getString(nameIndex))
+                }
+                if ("icon_key" !in columns) {
+                    db.execSQL("ALTER TABLE workspaces ADD COLUMN icon_key TEXT NOT NULL DEFAULT 'dns'")
+                }
+            }
+        }
+
         @Volatile
         private var INSTANCE: AppDatabase? = null
 
@@ -87,7 +100,7 @@ abstract class AppDatabase : RoomDatabase() {
                     context.applicationContext,
                     AppDatabase::class.java,
                     "workspace_database"
-                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build()
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).build()
                 INSTANCE = instance
                 instance
             }

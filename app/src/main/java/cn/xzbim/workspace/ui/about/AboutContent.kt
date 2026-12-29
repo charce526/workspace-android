@@ -1,8 +1,8 @@
 package cn.xzbim.workspace.ui.about
 
+import cn.xzbim.workspace.BuildConfig
 import android.content.Intent
 import android.net.Uri
-import android.util.Log
 import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -21,7 +21,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -58,7 +57,6 @@ fun AboutContent(
             }
             context.startActivity(intent)
         } catch (e: Exception) {
-            Log.d("WorkspaceAbout", "Failed to open browser: ${e.message}")
             Toast.makeText(context, "无法打开浏览器", Toast.LENGTH_SHORT).show()
         }
     }
@@ -115,7 +113,7 @@ fun AboutContent(
             color = MaterialTheme.colorScheme.surfaceContainerHigh
         ) {
             Text(
-                text = "版本 1.3.0 (Build 13)",
+                text = "版本 ${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})",
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
@@ -153,8 +151,8 @@ fun AboutContent(
 
         Spacer(modifier = Modifier.height(AppSpacing.lg))
 
-        // 3. 开发者模块（包含官网与本项目 GitHub 开源地址）
-        SectionTitle(title = "开发者")
+        // 3. 开源地址模块
+        SectionTitle(title = "开源项目")
         Spacer(modifier = Modifier.height(AppSpacing.xs))
         Surface(
             shape = AppShapes.medium,
@@ -162,29 +160,6 @@ fun AboutContent(
             modifier = Modifier.fillMaxWidth()
         ) {
             Column {
-                ListItem(
-                    headlineContent = { Text("偕作BIM") },
-                    supportingContent = { Text("https://www.xzbim.cn") },
-                    leadingContent = {
-                        Icon(
-                            imageVector = Icons.Default.Person,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(AppDimensions.iconMd)
-                        )
-                    },
-                    trailingContent = {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.OpenInNew,
-                            contentDescription = null,
-                            modifier = Modifier.size(AppDimensions.iconSm)
-                        )
-                    },
-                    modifier = Modifier.clickable { openBrowser("https://www.xzbim.cn") }
-                )
-
-                HorizontalDivider(modifier = Modifier.padding(horizontal = AppSpacing.lg))
-
                 ListItem(
                     headlineContent = { Text("开源地址") },
                     supportingContent = { Text("https://github.com/charce526/workspace-android") },

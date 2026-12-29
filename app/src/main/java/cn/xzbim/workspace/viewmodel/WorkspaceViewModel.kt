@@ -1,5 +1,7 @@
 package cn.xzbim.workspace.viewmodel
 
+import android.graphics.Bitmap
+import cn.xzbim.workspace.BuildConfig
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -19,6 +21,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+
+private fun handleBackgroundFailure(error: Exception) {
+    if (error is CancellationException) throw error
+    if (BuildConfig.DEBUG) android.util.Log.w("Workspace", error.javaClass.simpleName)
+}
 
 /**
  * 工作空间 ViewModel（处理 NocoBase 2.0+ 连接、真实登录认证、会话状态及未读站内消息同步控制）
@@ -150,7 +157,7 @@ class WorkspaceViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                e.printStackTrace()
+                handleBackgroundFailure(e)
             } finally {
                 _isRefreshingNotifications.value = false
             }
@@ -165,7 +172,7 @@ class WorkspaceViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                e.printStackTrace()
+                handleBackgroundFailure(e)
             }
         }
     }
@@ -175,7 +182,7 @@ class WorkspaceViewModel(
             try {
                 repository.setAutoEnterLastWorkspace(enabled)
             } catch (e: Exception) {
-                e.printStackTrace()
+                handleBackgroundFailure(e)
             }
         }
     }
@@ -185,7 +192,7 @@ class WorkspaceViewModel(
             try {
                 repository.setRememberLoginState(enabled)
             } catch (e: Exception) {
-                e.printStackTrace()
+                handleBackgroundFailure(e)
             }
         }
     }
@@ -195,7 +202,7 @@ class WorkspaceViewModel(
             try {
                 repository.saveFloatingBallPosition(isRightSide, verticalRatio)
             } catch (e: Exception) {
-                e.printStackTrace()
+                handleBackgroundFailure(e)
             }
         }
     }
@@ -205,7 +212,7 @@ class WorkspaceViewModel(
             try {
                 repository.saveFloatingBallIdleAlpha(alpha)
             } catch (e: Exception) {
-                e.printStackTrace()
+                handleBackgroundFailure(e)
             }
         }
     }
@@ -215,7 +222,7 @@ class WorkspaceViewModel(
             try {
                 repository.resetFloatingBallPosition()
             } catch (e: Exception) {
-                e.printStackTrace()
+                handleBackgroundFailure(e)
             }
         }
     }
@@ -225,7 +232,7 @@ class WorkspaceViewModel(
             try {
                 repository.setThemeMode(mode)
             } catch (e: Exception) {
-                e.printStackTrace()
+                handleBackgroundFailure(e)
             }
         }
     }
@@ -235,7 +242,7 @@ class WorkspaceViewModel(
             try {
                 repository.setWebViewZoomEnabled(enabled)
             } catch (e: Exception) {
-                e.printStackTrace()
+                handleBackgroundFailure(e)
             }
         }
     }
@@ -245,7 +252,7 @@ class WorkspaceViewModel(
             try {
                 repository.setKeepScreenOn(enabled)
             } catch (e: Exception) {
-                e.printStackTrace()
+                handleBackgroundFailure(e)
             }
         }
     }
@@ -255,7 +262,7 @@ class WorkspaceViewModel(
             try {
                 repository.setOpenLinksInExternalBrowser(enabled)
             } catch (e: Exception) {
-                e.printStackTrace()
+                handleBackgroundFailure(e)
             }
         }
     }
@@ -265,7 +272,7 @@ class WorkspaceViewModel(
             try {
                 repository.setGlobalNotificationCountEnabled(enabled)
             } catch (e: Exception) {
-                e.printStackTrace()
+                handleBackgroundFailure(e)
             }
         }
     }
@@ -299,7 +306,7 @@ class WorkspaceViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                e.printStackTrace()
+                handleBackgroundFailure(e)
                 onUnavailable()
             } finally {
                 _isOpeningWorkspace.value = false
@@ -314,6 +321,7 @@ class WorkspaceViewModel(
         username: String,
         password: String,
         notificationCountEnabled: Boolean = true,
+        iconKey: String = Workspace.DEFAULT_ICON_KEY,
         onResult: (LoginResult) -> Unit
     ) {
         viewModelScope.launch {
@@ -322,8 +330,12 @@ class WorkspaceViewModel(
                 serverUrl = serverUrl,
                 username = username,
                 password = password,
-                notificationCountEnabled = notificationCountEnabled
+                notificationCountEnabled = notificationCountEnabled,
+                iconKey = iconKey
             )
+            if (result is LoginResult.Success && result.workspaceId.isNotBlank()) {
+                refreshWorkspaceLogoAsync(result.workspaceId)
+            }
             onResult(result)
         }
     }
@@ -338,6 +350,9 @@ class WorkspaceViewModel(
                 workspaceId = workspaceId,
                 password = password
             )
+            if (result is LoginResult.Success) {
+                refreshWorkspaceLogoAsync(workspaceId)
+            }
             onResult(result)
         }
     }
@@ -358,6 +373,7 @@ class WorkspaceViewModel(
         serverUrl: String,
         username: String,
         password: String? = null,
+        iconKey: String? = null,
         onResult: (LoginResult) -> Unit
     ) {
         viewModelScope.launch {
@@ -366,8 +382,12 @@ class WorkspaceViewModel(
                 name = name,
                 serverUrl = serverUrl,
                 username = username,
-                password = password
+                password = password,
+                iconKey = iconKey
             )
+            if (result is LoginResult.Success) {
+                refreshWorkspaceLogoAsync(id)
+            }
             onResult(result)
         }
     }
@@ -377,7 +397,30 @@ class WorkspaceViewModel(
             try {
                 repository.updateWorkspaceNotificationCountEnabled(id, enabled)
             } catch (e: Exception) {
-                e.printStackTrace()
+                handleBackgroundFailure(e)
+            }
+        }
+    }
+
+    fun getCachedLogoInMemory(serverUrl: String): Bitmap? {
+        return repository.getCachedLogoInMemory(serverUrl)
+    }
+
+    suspend fun loadCachedLogo(serverUrl: String): Bitmap? {
+        return repository.loadCachedLogo(serverUrl)
+    }
+
+    suspend fun refreshAndLoadWorkspaceLogo(workspaceId: String): Bitmap? {
+        return repository.refreshAndLoadWorkspaceLogo(workspaceId)
+    }
+
+    fun refreshWorkspaceLogoAsync(workspaceId: String) {
+        viewModelScope.launch {
+            try {
+                repository.refreshWorkspaceLogo(workspaceId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
             }
         }
     }
@@ -387,7 +430,7 @@ class WorkspaceViewModel(
             try {
                 repository.deleteWorkspace(id)
             } catch (e: Exception) {
-                e.printStackTrace()
+                handleBackgroundFailure(e)
             }
         }
     }
@@ -397,7 +440,7 @@ class WorkspaceViewModel(
             try {
                 repository.setLastUsedWorkspace(id)
             } catch (e: Exception) {
-                e.printStackTrace()
+                handleBackgroundFailure(e)
             }
         }
     }
@@ -407,7 +450,7 @@ class WorkspaceViewModel(
             try {
                 repository.setDefaultWorkspace(id)
             } catch (e: Exception) {
-                e.printStackTrace()
+                handleBackgroundFailure(e)
             }
         }
     }
@@ -417,7 +460,7 @@ class WorkspaceViewModel(
             try {
                 repository.unsetDefaultWorkspace(id)
             } catch (e: Exception) {
-                e.printStackTrace()
+                handleBackgroundFailure(e)
             }
         }
     }
@@ -428,7 +471,7 @@ class WorkspaceViewModel(
                 repository.reorderWorkspaces(orderedWorkspaceIds)
                 onResult(true)
             } catch (e: Exception) {
-                e.printStackTrace()
+                handleBackgroundFailure(e)
                 onResult(false)
             }
         }

@@ -5,12 +5,10 @@ import android.content.Context
 import android.net.Uri
 import android.os.Environment
 import android.os.Build
-import android.util.Log
 import android.webkit.CookieManager
 import android.webkit.DownloadListener
 import android.webkit.URLUtil
 import android.widget.Toast
-import java.net.URI
 import java.net.URLDecoder
 
 /**
@@ -27,10 +25,7 @@ class WebViewDownloadHandler(private val context: Context) : DownloadListener {
     ) {
         if (url.isNullOrBlank()) return
 
-        val domain = try { URI(url).host ?: "unknown" } catch (_: Exception) { "unknown" }
-
         if (url.startsWith("blob:", ignoreCase = true)) {
-            Log.d("NocoBaseDownload", "Blob download detected | URL domain = $domain")
             Toast.makeText(context, "当前文件使用网页临时下载方式，客户端暂未支持", Toast.LENGTH_LONG).show()
             return
         }
@@ -44,11 +39,6 @@ class WebViewDownloadHandler(private val context: Context) : DownloadListener {
             .replace(Regex("[\\x00-\\x1f\\x7f]"), "_")
             .take(180).takeUnless { it.isBlank() || it == "." || it == ".." }
             ?: "download_${System.currentTimeMillis()}"
-
-        Log.d(
-            "NocoBaseDownload",
-            "Download started | Domain = $domain | mimeType = $mimeType | filename = $fileName | contentLength = $contentLength"
-        )
 
         try {
             val request = DownloadManager.Request(Uri.parse(url)).apply {
@@ -78,7 +68,6 @@ class WebViewDownloadHandler(private val context: Context) : DownloadListener {
 
             Toast.makeText(context, "已开始下载：$fileName", Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
-            Log.d("NocoBaseDownload", "Download failed: ${e.message}")
             Toast.makeText(context, "无法启动文件下载", Toast.LENGTH_SHORT).show()
         }
     }
@@ -97,7 +86,6 @@ class WebViewDownloadHandler(private val context: Context) : DownloadListener {
                     return stdMatch.groupValues[1].trim()
                 }
             } catch (e: Exception) {
-                Log.d("NocoBaseDownload", "Content-Disposition parse error: ${e.message}")
             }
         }
 

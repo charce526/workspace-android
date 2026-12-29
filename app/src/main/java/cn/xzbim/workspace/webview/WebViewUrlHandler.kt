@@ -3,7 +3,6 @@ package cn.xzbim.workspace.webview
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.util.Log
 import android.widget.Toast
 import cn.xzbim.workspace.network.NocoBaseApiClient
 import java.net.URI
@@ -32,24 +31,20 @@ class WebViewUrlHandler(
 
         when (scheme) {
             "tel" -> {
-                Log.d("NocoBaseUrl", "Special scheme | Scheme = tel")
                 launchIntent(Intent(Intent.ACTION_DIAL, uri))
                 return true
             }
             "mailto" -> {
-                Log.d("NocoBaseUrl", "Special scheme | Scheme = mailto")
                 launchIntent(Intent(Intent.ACTION_SENDTO, uri))
                 return true
             }
             "sms" -> {
-                Log.d("NocoBaseUrl", "Special scheme | Scheme = sms")
                 launchIntent(Intent(Intent.ACTION_SENDTO, uri))
                 return true
             }
         }
 
         if (scheme != "http" && scheme != "https") {
-            Log.d("NocoBaseUrl", "Special scheme | Scheme = $scheme")
             val intent = Intent(Intent.ACTION_VIEW, uri)
             if (!launchIntent(intent)) {
                 Toast.makeText(context, "无法打开此链接", Toast.LENGTH_SHORT).show()
@@ -58,7 +53,6 @@ class WebViewUrlHandler(
         }
 
         if (WebUrlPolicy.isSignIn(url, serverUrl)) {
-            Log.d("NocoBaseUrl", "Redirected to signin: $url")
             onRedirectToReLogin()
             return true
         }
@@ -70,16 +64,12 @@ class WebViewUrlHandler(
             return false
         } else {
             if (openInExternalBrowser) {
-                val domain = try { URI(url).host ?: "external" } catch (_: Exception) { "external" }
-                Log.d("NocoBaseUrl", "External URL opened in browser | Domain = $domain")
-
                 val intent = Intent(Intent.ACTION_VIEW, uri)
                 if (!launchIntent(intent)) {
                     Toast.makeText(context, "无法在外部浏览器中打开链接", Toast.LENGTH_SHORT).show()
                 }
                 return true
             } else {
-                Log.d("NocoBaseUrl", "External URL allowed in-app | URL = $url")
                 return false
             }
         }
@@ -91,7 +81,6 @@ class WebViewUrlHandler(
             context.startActivity(intent)
             true
         } catch (e: Exception) {
-            Log.d("NocoBaseUrl", "Failed to launch intent: ${e.message}")
             false
         }
     }
