@@ -1,7 +1,6 @@
 package cn.xzbim.workspace.ui.workspace
 
 import android.app.Activity
-import android.util.Log
 import android.widget.Toast
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
@@ -121,7 +120,6 @@ fun WorkspaceHomeScreen(
     var draggedCardHeightPx by remember { mutableFloatStateOf(0f) }
 
     LaunchedEffect(workspaces) {
-        Log.d("DragSort", "Room Flow emitted workspaces: ${workspaces.map { it.id }}, draggedId=$draggedWorkspaceId, isSubmitting=$isSubmittingReorder")
         if (draggedWorkspaceId == null && !isSubmittingReorder) {
             val currentIds = workspaces.map { it.id }
             if (lastCommittedOrder == null || currentIds == lastCommittedOrder) {
@@ -346,7 +344,6 @@ fun WorkspaceHomeScreen(
                                                             draggedCardInitialTopY = itemInfo.offset.toFloat()
                                                             draggedCardTotalY = 0f
                                                             draggedCardHeightPx = itemInfo.size.toFloat()
-                                                            Log.d("DragSort", "onDragStart: workspaceId=${workspace.id}, snapshot=${dragStartSnapshot?.map { it.id }}")
                                                         }
                                                     },
                                                     onDrag = { change, dragAmount ->
@@ -371,7 +368,6 @@ fun WorkspaceHomeScreen(
                                                                     val item = mutable.removeAt(currentIndex)
                                                                     mutable.add(currentIndex + 1, item)
                                                                     localWorkspaces = mutable.toList()
-                                                                    Log.d("DragSort", "Swapped down: newOrder=${localWorkspaces.map { it.id }}")
                                                                 }
                                                             }
                                                         } else if (dragAmount.y < 0 && currentIndex > 0) {
@@ -384,7 +380,6 @@ fun WorkspaceHomeScreen(
                                                                     val item = mutable.removeAt(currentIndex)
                                                                     mutable.add(currentIndex - 1, item)
                                                                     localWorkspaces = mutable.toList()
-                                                                    Log.d("DragSort", "Swapped up: newOrder=${localWorkspaces.map { it.id }}")
                                                                 }
                                                             }
                                                         }
@@ -394,8 +389,6 @@ fun WorkspaceHomeScreen(
                                                         val snapshot = dragStartSnapshot
                                                         val startIds = snapshot?.map { it.id }
                                                         val finalIds = localWorkspaces.map { it.id }
-
-                                                        Log.d("DragSort", "onDragEnd: workspaceId=$currentDraggedId, startIds=$startIds, finalIds=$finalIds")
 
                                                         if (currentDraggedId != null) {
                                                             if (startIds != null && finalIds != startIds) {
@@ -411,12 +404,10 @@ fun WorkspaceHomeScreen(
                                                                     isSubmittingReorder = false
                                                                     if (success) {
                                                                         dragStartSnapshot = null
-                                                                        Log.d("DragSort", "Reorder DB transaction SUCCESS for finalIds=$finalIds")
                                                                         Toast.makeText(context, "工作空间排序已更新", Toast.LENGTH_SHORT).show()
                                                                     } else {
                                                                         localWorkspaces = snapshot
                                                                         dragStartSnapshot = null
-                                                                        Log.d("DragSort", "Reorder DB transaction FAILED, reverted to snapshot")
                                                                         Toast.makeText(context, "保存排序失败，已恢复原顺序", Toast.LENGTH_SHORT).show()
                                                                     }
                                                                 }
@@ -428,12 +419,10 @@ fun WorkspaceHomeScreen(
                                                                 draggedCardHeightPx = 0f
                                                                 dragStartSnapshot = null
                                                                 isSubmittingReorder = false
-                                                                Log.d("DragSort", "Order unchanged. Silent cleanup, no DB transaction or Toast.")
                                                             }
                                                         }
                                                     },
                                                     onDragCancel = {
-                                                        Log.d("DragSort", "onDragCancel: reverting to dragStartSnapshot")
                                                         val snapshot = dragStartSnapshot
                                                         if (snapshot != null) {
                                                             localWorkspaces = snapshot

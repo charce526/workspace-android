@@ -48,7 +48,25 @@ const sslHandler = screen.slice(
     screen.indexOf('webChromeClient = object')
 );
 
+const readyDetector = read(base + 'webview/WebViewReadyDetector.kt');
+const readyScript = readyDetector.split('val jsCode = """')[1].split('"""')[0];
+for (const [title, rootLength, bodyLength, expected] of [
+    ['Loading...', 301, 0, false], ['Workspace', 300, 0, false],
+    ['Workspace', 301, 0, true], ['', 0, 1001, true]
+]) {
+    const document = {
+        title, body: { innerHTML: 'x'.repeat(bodyLength) },
+        querySelector: () => ({ innerHTML: 'x'.repeat(rootLength) })
+    };
+    assert.equal(vm.runInNewContext(readyScript, { document }), expected);
+    tests++;
+}
+
 const guards = [
+    ['no temporary WebView probes', !screen.includes('inspectDomHealth')],
+    ['no debug dumps', walkKt(base).every(p => !/Log[.]d[(]|printStackTrace[(]/.test(read(p)))],
+    ['logo backup exclusion', ['backup_rules', 'data_extraction_rules'].every((file, i) =>
+        read('app/src/main/res/xml/' + file + '.xml').split('domain="file" path="workspace_logos/"').length === i + 2)],
     ['live URL handler', screen.includes('currentUrlHandler.value.handleUrlLoading')],
     ['destroy on disposal', screen.includes('webView.destroy()')],
     ['refresh recovered token', screen.includes('refreshedToken != token')],

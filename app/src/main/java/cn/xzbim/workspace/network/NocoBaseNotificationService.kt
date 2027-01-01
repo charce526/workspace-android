@@ -1,6 +1,5 @@
 package cn.xzbim.workspace.network
 
-import android.util.Log
 import cn.xzbim.workspace.network.result.NotificationCountResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -15,10 +14,6 @@ import java.util.TimeZone
  */
 class NocoBaseNotificationService {
 
-    companion object {
-        private const val TAG = "NocoBaseNotifService"
-    }
-
     suspend fun fetchUnreadCount(
         serverUrl: String,
         token: String
@@ -27,7 +22,6 @@ class NocoBaseNotificationService {
 
         val formattedUrl = NocoBaseApiClient.normalizeServerUrl(serverUrl)
         val endpoint = "$formattedUrl/api/myInAppMessages:count"
-        Log.d(TAG, "fetchUnreadCount -> Requesting unread count endpoint")
 
         try {
             val request = Request.Builder()
@@ -43,7 +37,6 @@ class NocoBaseNotificationService {
 
             NocoBaseApiClient.client.newCall(request).execute().use { response ->
                 val code = response.code
-                Log.d(TAG, "fetchUnreadCount -> HTTP Status: $code")
 
                 when (code) {
                     200, 201 -> {
@@ -63,10 +56,8 @@ class NocoBaseNotificationService {
         } catch (e: CancellationException) {
             throw e
         } catch (e: IOException) {
-            Log.d(TAG, "fetchUnreadCount -> NetworkError")
             NotificationCountResult.NetworkError
         } catch (e: Exception) {
-            Log.d(TAG, "fetchUnreadCount -> Exception")
             NotificationCountResult.InvalidResponse
         }
     }

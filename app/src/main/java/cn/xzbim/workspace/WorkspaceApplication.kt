@@ -4,8 +4,10 @@ import android.app.Activity
 import android.app.Application
 import android.os.Bundle
 import cn.xzbim.workspace.data.local.AppDatabase
+import cn.xzbim.workspace.data.local.WorkspaceLogoCache
 import cn.xzbim.workspace.data.preferences.SettingsDataStore
 import cn.xzbim.workspace.network.NocoBaseAuthService
+import cn.xzbim.workspace.network.NocoBaseBrandingService
 import cn.xzbim.workspace.network.NocoBaseConnectionService
 import cn.xzbim.workspace.network.NocoBaseNotificationService
 import cn.xzbim.workspace.repository.WorkspaceRepository
@@ -29,6 +31,8 @@ class WorkspaceApplication : Application() {
     val connectionService by lazy { NocoBaseConnectionService() }
     val authService by lazy { NocoBaseAuthService() }
     val notificationService by lazy { NocoBaseNotificationService() }
+    val logoCache by lazy { WorkspaceLogoCache(this) }
+    val brandingService by lazy { NocoBaseBrandingService() }
 
     val workspaceRepository by lazy {
         WorkspaceRepository(
@@ -38,7 +42,9 @@ class WorkspaceApplication : Application() {
             settingsDataStore = settingsDataStore,
             connectionService = connectionService,
             authService = authService,
-            notificationService = notificationService
+            notificationService = notificationService,
+            logoCache = logoCache,
+            brandingService = brandingService
         )
     }
 

@@ -277,16 +277,6 @@ fun FloatingControlBall(
                         modifier = Modifier.padding(vertical = 6.dp)
                     ) {
                         MenuItemRow(
-                            icon = Icons.Default.Refresh,
-                            label = stringResource(id = R.string.refresh),
-                            contentColor = ballIconTint,
-                            onClick = {
-                                menuExpanded = false
-                                isInteracting = false
-                                onReload()
-                            }
-                        )
-                        MenuItemRow(
                             icon = Icons.Default.Home,
                             label = stringResource(id = R.string.home),
                             contentColor = ballIconTint,
@@ -294,6 +284,16 @@ fun FloatingControlBall(
                                 menuExpanded = false
                                 isInteracting = false
                                 onGoHome()
+                            }
+                        )
+                        MenuItemRow(
+                            icon = Icons.Default.Refresh,
+                            label = stringResource(id = R.string.refresh),
+                            contentColor = ballIconTint,
+                            onClick = {
+                                menuExpanded = false
+                                isInteracting = false
+                                onReload()
                             }
                         )
 

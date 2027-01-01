@@ -13,7 +13,8 @@ fun WorkspaceEntity.toDomainModel(): Workspace {
         isLastUsed = isLastUsed,
         isDefault = isDefault,
         notificationCountEnabled = notificationCountEnabled,
-        orderIndex = orderIndex
+        orderIndex = orderIndex,
+        iconKey = iconKey
     )
 }
 
@@ -29,6 +30,7 @@ fun Workspace.toEntity(): WorkspaceEntity {
         isLastUsed = isLastUsed,
         isDefault = isDefault,
         notificationCountEnabled = notificationCountEnabled,
-        orderIndex = orderIndex
+        orderIndex = orderIndex,
+        iconKey = iconKey
     )
 }

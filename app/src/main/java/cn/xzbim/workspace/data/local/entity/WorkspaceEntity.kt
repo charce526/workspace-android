@@ -40,5 +40,8 @@ data class WorkspaceEntity(
     val notificationCountEnabled: Boolean = true,
 
     @ColumnInfo(name = "order_index")
-    val orderIndex: Int = 0
+    val orderIndex: Int = 0,
+
+    @ColumnInfo(name = "icon_key")
+    val iconKey: String = "dns"
 )

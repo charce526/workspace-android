@@ -12,5 +12,10 @@ data class Workspace(
     val isLastUsed: Boolean = false,
     val isDefault: Boolean = false,
     val notificationCountEnabled: Boolean = true,
-    val orderIndex: Int = 0
-)
+    val orderIndex: Int = 0,
+    val iconKey: String = DEFAULT_ICON_KEY
+) {
+    companion object {
+        const val DEFAULT_ICON_KEY = "dns"
+    }
+}

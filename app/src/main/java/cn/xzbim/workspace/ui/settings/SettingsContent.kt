@@ -1,5 +1,6 @@
 package cn.xzbim.workspace.ui.settings
 
+import cn.xzbim.workspace.BuildConfig
 import android.webkit.CookieManager
 import android.webkit.WebStorage
 import android.webkit.WebView
@@ -309,7 +310,7 @@ fun SettingsContent(
         ) {
             ListItem(
                 headlineContent = { Text("关于工作空间") },
-                supportingContent = { Text("版本 1.3.0") },
+                supportingContent = { Text("版本 ${BuildConfig.VERSION_NAME}") },
                 trailingContent = {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
