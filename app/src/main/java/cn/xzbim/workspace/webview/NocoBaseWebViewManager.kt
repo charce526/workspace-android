@@ -20,9 +20,17 @@ object NocoBaseWebViewManager {
         settings.javaScriptCanOpenWindowsAutomatically = false
         settings.setSupportMultipleWindows(true)
 
-        settings.useWideViewPort = true
+        // 关闭宽视口，避免网页自带的 viewport 覆盖 setInitialScale
+        settings.useWideViewPort = false
         settings.loadWithOverviewMode = true
-        settings.setSupportZoom(false)
+
+        // 允许双指缩放，但隐藏原生缩放按钮
+        settings.setSupportZoom(true)
+        settings.builtInZoomControls = true
+        settings.displayZoomControls = false
+
+        // 初始缩放为 55%，可改为 65 / 75 微调
+        webView.setInitialScale(180)
 
         settings.allowFileAccess = false
         settings.allowFileAccessFromFileURLs = false

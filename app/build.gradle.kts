@@ -8,16 +8,14 @@ plugins {
 
 android {
     namespace = "cn.xzbim.workspace"
-    compileSdk {
-        version = release(37)
-    }
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "cn.xzbim.workspace"
         minSdk = 26
-        targetSdk = 37
-        versionCode = 14
-        versionName = "1.3.1"
+        targetSdk = 36
+        versionCode = 12
+        versionName = "1.2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
